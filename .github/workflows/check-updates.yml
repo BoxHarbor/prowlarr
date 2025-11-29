@@ -1,0 +1,42 @@
+name: Check Prowlarr Updates
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Get latest Prowlarr version
+        id: prowlarr
+        run: |
+          LATEST=$(curl -s https://api.github.com/repos/Prowlarr/Prowlarr/releases/latest | jq -r '.tag_name' | sed 's/v//')
+          CURRENT=$(grep -oP 'PROWLARR_VERSION: \K[0-9.]+' .github/workflows/build-push.yml)
+          
+          echo "latest=$LATEST" >> $GITHUB_OUTPUT
+          echo "current=$CURRENT" >> $GITHUB_OUTPUT
+          echo "needs_update=$([ "$LATEST" != "$CURRENT" ] && echo 'true' || echo 'false')" >> $GITHUB_OUTPUT
+      
+      - name: Create update PR
+        if: steps.prowlarr.outputs.needs_update == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore: update Prowlarr to ${{ steps.prowlarr.outputs.latest }}"
+          branch: update/prowlarr-${{ steps.prowlarr.outputs.latest }}
+          title: "⬆️ Update Prowlarr to ${{ steps.prowlarr.outputs.latest }}"
+          body: |
+            ## 🆕 New Prowlarr version detected
+            
+            **Current:** `${{ steps.prowlarr.outputs.current }}`
+            **Latest:** `${{ steps.prowlarr.outputs.latest }}`
+            
+            [Release Notes](https://github.com/Prowlarr/Prowlarr/releases/tag/v${{ steps.prowlarr.outputs.latest }})
+            
+            ### ✅ Automated Tests
+            Multi-platform tests will run automatically on this PR.
+          labels: automated,update,prowlarr

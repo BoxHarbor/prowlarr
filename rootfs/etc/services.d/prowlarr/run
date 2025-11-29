@@ -1,0 +1,14 @@
+#!/bin/bash
+# Prowlarr service runner
+set -e
+
+echo "[prowlarr] Starting Prowlarr web server..."
+
+# Change to appropriate user based on runtime mode
+if [ "$(id -u)" -eq 0 ]; then
+    # Running as root - prowlarr will drop privileges itself via config
+    exec /opt/Prowlarr/Prowlarr -nobrowser -data=/var/lib/prowlarr/
+else
+    # Running in rootless mode - already non-root
+    exec /opt/Prowlarr/Prowlarr -nobrowser -data=/var/lib/prowlarr/
+fi

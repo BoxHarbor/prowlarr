@@ -1,0 +1,28 @@
+services:
+  prowlarr:
+    image: ghcr.io/boxharbor/prowlarr:latest
+    container_name: boxharbor-prowlarr
+    ports:
+      - "9696:9696"
+    volumes:
+      # Configuration directory
+      - ./config:/var/lib/prowlarr
+    environment:
+      # User/Group IDs (match your host user)
+      - PUID=1000
+      - PGID=1000
+      # Timezone
+      - TZ=Etc/UTC
+      # File creation mask
+      - UMASK=022
+    restart: unless-stopped
+    # Health check
+    healthcheck:
+      test: [ "CMD", "curl", "--fail", "http://localhost:9696/" ]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    # Security options (optional but recommended)
+    security_opt:
+      - no-new-privileges:true
